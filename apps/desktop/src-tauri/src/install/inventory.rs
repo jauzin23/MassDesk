@@ -622,11 +622,12 @@ pub fn check_install_conflict(
     }
 
     let reason = match (arch_conflict, edition_conflict) {
-        (true, true) => "architectureAndEdition".to_owned(),
-        (true, false) => "architecture".to_owned(),
-        (false, true) => "edition".to_owned(),
+        (true, true) => "architectureAndEdition",
+        (true, false) => "architecture",
+        (false, true) => "edition",
         (false, false) => unreachable!(),
-    };
+    }
+    .to_owned();
 
     Some(InstallConflict {
         reason,

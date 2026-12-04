@@ -177,5 +177,21 @@
     "customDestinationBadge": "Destino externo",
     "technicalDetails": "Detalhes técnicos",
     "provenanceText": "Interface para fontes e ferramentas indicadas pelo Massgrave. Instaladores obtidos diretamente da Microsoft; MAS (GPL-3.0) e CAS (MIT) executados sem alterações por commit fixado e verificação SHA-256."
+  },
+  "native": {
+    "startupErrorTitle": "MassDesk — Erro de arranque",
+    "startupErrorDescription": "Não foi possível iniciar o MassDesk:\n\n{error}",
+    "startupInterfaceErrorTitle": "MassDesk — Erro ao iniciar interface",
+    "startupInterfaceErrorDescription": "Não foi possível abrir a janela principal: {error}",
+    "storageUnavailableTitle": "MassDesk — Pasta de dados inacessível",
+    "storageUnavailableDescription": "Não foi possível preparar os dados em %LOCALAPPDATA%\\MassDesk\\.\n\nDetalhe: {error}\n\nPretende escolher outra pasta de dados?",
+    "alternativeDataFolderTitle": "Selecionar pasta alternativa para dados do MassDesk",
+    "webviewMissingTitle": "MassDesk — WebView2 em falta",
+    "webviewMissingDescription": "O MassDesk requer o Microsoft Edge WebView2 Runtime partilhado.\n\nInstale o WebView2 Runtime oficial da Microsoft e tente novamente.",
+    "smokeFailureTitle": "MassDesk — Falha no teste smoke",
+    "closeCleanupPrompt": "Existem {count} ficheiro(s) guardado(s) na pasta Downloads do MassDesk.\n\nPretende eliminá-los antes de sair?",
+    "closeErrorTitle": "MassDesk — Erro ao encerrar",
+    "closeErrorDescription": "Não foi possível concluir a gravação ou limpeza antes de sair:\n\n{error}",
+    "downloadsFolderTitle": "Selecionar pasta de transferências do MassDesk"
   }
 }

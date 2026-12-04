@@ -328,7 +328,7 @@ fn pre_install_conflict_detects_incompatible_edition_and_architecture() {
         &inv,
         Some(&snapshot),
     );
-    assert!(conflict_arch.is_some());
+    assert_eq!(conflict_arch.unwrap().reason, "architectureAndEdition");
 
     let conflict_edition = check_install_conflict(
         "office-2024-proplus",
@@ -336,7 +336,7 @@ fn pre_install_conflict_detects_incompatible_edition_and_architecture() {
         &inv,
         Some(&snapshot),
     );
-    assert!(conflict_edition.is_some());
+    assert_eq!(conflict_edition.unwrap().reason, "edition");
 }
 
 #[test]

@@ -500,9 +500,18 @@ pub async fn choose_downloads_folder(
         .mode
         .require_external_operation()
         .map_err(|e| e.to_string())?;
-    let picked = tauri::async_runtime::spawn_blocking(|| {
+    let language = state
+        .db
+        .lock()
+        .map_err(|_| "database lock poisoned".to_owned())?
+        .get_setting("language")
+        .map_err(|error| error.to_string())?;
+    let dialog_title = crate::localization::messages_for(language.as_deref())
+        .downloads_folder_title
+        .clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new()
-            .set_title("Selecionar pasta de transferências do MassDesk")
+            .set_title(&dialog_title)
             .pick_folder()
     })
     .await

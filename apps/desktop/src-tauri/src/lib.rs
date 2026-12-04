@@ -5,11 +5,13 @@ pub mod downloads;
 pub mod events;
 pub mod install;
 pub mod lifecycle;
+pub mod localization;
 pub mod storage;
 pub mod upstream;
 
 use commands::AppState;
 use lifecycle::{prepare_exit, CloseGate, ExitReady, RunMode};
+use localization::{load_saved_language, messages_for};
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use std::path::Path;
 use std::sync::Arc;
@@ -74,9 +76,16 @@ fn start_with_ready_storage(
     app.manage(Arc::new(CloseGate::default()));
 
     if let Err(error) = create_main_window(app, &paths) {
+        let language = db
+            .lock()
+            .ok()
+            .and_then(|guard| guard.get_setting("language").ok().flatten());
+        let messages = messages_for(language.as_deref());
         show_error_dialog(
-            "MassDesk — Erro ao iniciar interface",
-            &format!("Não foi possível abrir a janela principal: {error}"),
+            &messages.startup_interface_error_title,
+            &messages
+                .startup_interface_error_description
+                .replace("{error}", &error.to_string()),
         );
         app.exit(1);
         return;
@@ -149,14 +158,18 @@ fn recover_storage_loop(
     mode: RunMode,
     manifest: upstream::manifest::ArtifactManifest,
     mut last_error: String,
+    language: Option<String>,
 ) {
     loop {
+        let messages = messages_for(language.as_deref());
         let retry = MessageDialog::new()
             .set_level(MessageLevel::Error)
-            .set_title("MassDesk — Pasta de dados inacessível")
-            .set_description(&format!(
-                "Não foi possível preparar os dados em %LOCALAPPDATA%\\MassDesk\\.\n\nDetalhe: {last_error}\n\nPretende escolher outra pasta de dados?"
-            ))
+            .set_title(&messages.storage_unavailable_title)
+            .set_description(
+                &messages
+                    .storage_unavailable_description
+                    .replace("{error}", &last_error),
+            )
             .set_buttons(MessageButtons::YesNo)
             .show();
 
@@ -166,7 +179,7 @@ fn recover_storage_loop(
         }
 
         let Some(chosen) = FileDialog::new()
-            .set_title("Selecionar pasta alternativa para dados do MassDesk")
+            .set_title(&messages.alternative_data_folder_title)
             .pick_folder()
         else {
             app.exit(1);
@@ -207,10 +220,20 @@ pub fn run() {
     let mode = match RunMode::from_args() {
         Ok(mode) => mode,
         Err(error) => {
-            show_error_dialog("MassDesk — Erro de arranque", &error.to_string());
+            let messages = messages_for(None);
+            show_error_dialog(
+                &messages.startup_error_title,
+                &messages
+                    .startup_error_description
+                    .replace("{error}", &error.to_string()),
+            );
             return;
         }
     };
+    let startup_language = mode
+        .paths()
+        .ok()
+        .and_then(|paths| load_saved_language(&paths.data_dir));
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -221,10 +244,11 @@ pub fn run() {
             }
         }))
         .setup(move |app| {
+            let messages = messages_for(startup_language.as_deref());
             if tauri::webview_version().is_err() {
                 show_error_dialog(
-                    "MassDesk — WebView2 em falta",
-                    "O MassDesk requer o Microsoft Edge WebView2 Runtime partilhado.\n\nInstale o WebView2 Runtime oficial da Microsoft e tente novamente.",
+                    &messages.webview_missing_title,
+                    &messages.webview_missing_description,
                 );
                 app.handle().exit(1);
                 return Ok(());
@@ -241,14 +265,21 @@ pub fn run() {
                 }
                 Err(error) => {
                     if mode.is_smoke() {
-                        show_error_dialog("MassDesk — Smoke failure", &error);
+                        show_error_dialog(&messages.smoke_failure_title, &error);
                         app.handle().exit(1);
                     } else {
                         let handle = app.handle().clone();
                         let recovery_mode = mode.clone();
                         let recovery_manifest = manifest.clone();
+                        let recovery_language = startup_language.clone();
                         std::thread::spawn(move || {
-                            recover_storage_loop(handle, recovery_mode, recovery_manifest, error);
+                            recover_storage_loop(
+                                handle,
+                                recovery_mode,
+                                recovery_manifest,
+                                error,
+                                recovery_language,
+                            );
                         });
                     }
                 }
@@ -279,19 +310,22 @@ pub fn run() {
                 let gate = Arc::clone(&*gate);
 
                 std::thread::spawn(move || {
+                    let language = db
+                        .lock()
+                        .ok()
+                        .and_then(|guard| guard.get_setting("language").ok().flatten());
+                    let messages = messages_for(language.as_deref());
                     let mounted_jobs = install.mounted_job_ids().unwrap_or_default();
-                    let result = prepare_exit(
-                        &db,
-                        &downloads,
-                        &downloads_dir,
-                        &mounted_jobs,
-                        |count| {
+                    let result =
+                        prepare_exit(&db, &downloads, &downloads_dir, &mounted_jobs, |count| {
                             let choice = MessageDialog::new()
                                 .set_level(MessageLevel::Info)
                                 .set_title("MassDesk")
-                                .set_description(&format!(
-                                    "Existem {count} ficheiro(s) guardado(s) na pasta Downloads do MassDesk.\n\nPretende eliminá-los antes de sair?"
-                                ))
+                                .set_description(
+                                    &messages
+                                        .close_cleanup_prompt
+                                        .replace("{count}", &count.to_string()),
+                                )
                                 .set_buttons(MessageButtons::YesNoCancel)
                                 .show();
 
@@ -300,8 +334,7 @@ pub fn run() {
                                 MessageDialogResult::No => Some(false),
                                 _ => None,
                             }
-                        },
-                    );
+                        });
 
                     match result {
                         Ok(ExitReady::Cancelled) => {
@@ -320,8 +353,10 @@ pub fn run() {
                         }
                         Err(error) => {
                             show_error_dialog(
-                                "MassDesk — Erro ao encerrar",
-                                &format!("Não foi possível concluir a gravação ou limpeza antes de sair:\n\n{error}"),
+                                &messages.close_error_title,
+                                &messages
+                                    .close_error_description
+                                    .replace("{error}", &error.to_string()),
                             );
                             gate.cancel();
                         }

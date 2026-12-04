@@ -122,9 +122,19 @@ describe("Catalog and Product Detail contracts", () => {
     await user.click(screen.getByRole("button", { name: "Abrir Aplicações do Windows" }))
     expect(client.openWindowsAppsSettings).toHaveBeenCalledTimes(1)
 
+    await user.click(screen.getByRole("link", { name: "Definições" }))
+    expect(await screen.findByRole("heading", { name: "Definições" })).toBeInTheDocument()
     await user.click(screen.getByRole("combobox", { name: "Idioma" }))
     await user.click(await screen.findByRole("option", { name: "English" }))
-    expect(screen.getByRole("combobox", { name: "Idioma" })).toHaveTextContent("English")
+    await user.click(await screen.findByRole("link", { name: "Catalog" }))
+    await user.click(await screen.findByRole("link", { name: "Office", exact: true }))
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Another Office edition is already installed. Remove it in Windows Apps before installing this edition.",
+        ),
+      ).toBeInTheDocument()
+    })
   })
 
   it("keeps Edition/Architecture/Media inside Opções avançadas and persists dual offline x86 choice", async () => {

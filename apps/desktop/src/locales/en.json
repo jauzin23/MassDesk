@@ -177,5 +177,21 @@
     "customDestinationBadge": "External destination",
     "technicalDetails": "Technical details",
     "provenanceText": "Interface for sources and tools listed by Massgrave. Installers come directly from Microsoft; MAS (GPL-3.0) and CAS (MIT) run unmodified by pinned commit and SHA-256 verification."
+  },
+  "native": {
+    "startupErrorTitle": "MassDesk — Startup error",
+    "startupErrorDescription": "Could not start MassDesk:\n\n{error}",
+    "startupInterfaceErrorTitle": "MassDesk — Could not start",
+    "startupInterfaceErrorDescription": "Could not open the main window: {error}",
+    "storageUnavailableTitle": "MassDesk — Data folder unavailable",
+    "storageUnavailableDescription": "Could not prepare data in %LOCALAPPDATA%\\MassDesk\\.\n\nDetails: {error}\n\nWould you like to choose another data folder?",
+    "alternativeDataFolderTitle": "Select an alternative MassDesk data folder",
+    "webviewMissingTitle": "MassDesk — WebView2 not found",
+    "webviewMissingDescription": "MassDesk requires the shared Microsoft Edge WebView2 Runtime.\n\nInstall the official WebView2 Runtime from Microsoft and try again.",
+    "smokeFailureTitle": "MassDesk — Smoke test failed",
+    "closeCleanupPrompt": "There are {count} file(s) saved in the MassDesk Downloads folder.\n\nWould you like to delete them before exiting?",
+    "closeErrorTitle": "MassDesk — Error while closing",
+    "closeErrorDescription": "Could not finish saving or cleaning up before exiting:\n\n{error}",
+    "downloadsFolderTitle": "Select the MassDesk downloads folder"
   }
 }
